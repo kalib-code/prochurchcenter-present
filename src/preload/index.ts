@@ -18,6 +18,7 @@ import {
   type StageContext,
   type BackupImportMode
 } from '@shared/ipc-contract'
+import { retainedChannel } from './retainedChannel'
 import type { CanvaImportProgress } from '@shared/canva'
 import type { LibraryChange, McpState } from '@shared/mcp'
 import type { RemoteCommandEvent, RemoteConfig, RemoteResult, RemoteState } from '@shared/remote'
@@ -193,40 +194,15 @@ const api: PresentApi = {
     setStageContext: (context: StageContext) =>
       ipcRenderer.invoke(CHANNELS.output.setStageContext, context),
 
-    // Subscription helpers — used by the OUTPUT renderer only. Return
+    // Subscription helpers — used by the projector-class renderers. Return
     // an unsubscribe function so React effects can clean up naturally.
-    onSlide: (callback: (payload: SlidePayload) => void): (() => void) => {
-      const listener = (_: IpcRendererEvent, payload: SlidePayload): void =>
-        callback(payload)
-      ipcRenderer.on(CHANNELS.output.eventSlide, listener)
-      return () => ipcRenderer.removeListener(CHANNELS.output.eventSlide, listener)
-    },
-    onMode: (callback: (mode: OutputMode) => void): (() => void) => {
-      const listener = (_: IpcRendererEvent, mode: OutputMode): void =>
-        callback(mode)
-      ipcRenderer.on(CHANNELS.output.eventMode, listener)
-      return () => ipcRenderer.removeListener(CHANNELS.output.eventMode, listener)
-    },
-    onItemThemeOverride: (
-      callback: (override: ThemeOverride | null) => void
-    ): (() => void) => {
-      const listener = (
-        _: IpcRendererEvent,
-        override: ThemeOverride | null
-      ): void => callback(override)
-      ipcRenderer.on(CHANNELS.output.eventItemThemeOverride, listener)
-      return () =>
-        ipcRenderer.removeListener(CHANNELS.output.eventItemThemeOverride, listener)
-    },
-    onVideoControl: (
-      callback: (control: VideoControl) => void
-    ): (() => void) => {
-      const listener = (_: IpcRendererEvent, control: VideoControl): void =>
-        callback(control)
-      ipcRenderer.on(CHANNELS.output.eventVideoControl, listener)
-      return () =>
-        ipcRenderer.removeListener(CHANNELS.output.eventVideoControl, listener)
-    },
+    onSlide: retainedChannel<SlidePayload>(ipcRenderer, CHANNELS.output.eventSlide),
+    onMode: retainedChannel<OutputMode>(ipcRenderer, CHANNELS.output.eventMode),
+    onItemThemeOverride: retainedChannel<ThemeOverride | null>(
+      ipcRenderer,
+      CHANNELS.output.eventItemThemeOverride
+    ),
+    onVideoControl: retainedChannel<VideoControl>(ipcRenderer, CHANNELS.output.eventVideoControl),
     onVideoTimeUpdate: (
       callback: (update: VideoTimeUpdate) => void
     ): (() => void) => {
@@ -247,29 +223,11 @@ const api: PresentApi = {
       return () =>
         ipcRenderer.removeListener(CHANNELS.output.eventVideoEnded, listener)
     },
-    onLowerThirdsContent: (
-      callback: (content: LowerThirdsContent) => void
-    ): (() => void) => {
-      const listener = (
-        _: IpcRendererEvent,
-        content: LowerThirdsContent
-      ): void => callback(content)
-      ipcRenderer.on(CHANNELS.output.eventLowerThirdsContent, listener)
-      return () =>
-        ipcRenderer.removeListener(
-          CHANNELS.output.eventLowerThirdsContent,
-          listener
-        )
-    },
-    onStageContext: (
-      callback: (context: StageContext) => void
-    ): (() => void) => {
-      const listener = (_: IpcRendererEvent, context: StageContext): void =>
-        callback(context)
-      ipcRenderer.on(CHANNELS.output.eventStageContext, listener)
-      return () =>
-        ipcRenderer.removeListener(CHANNELS.output.eventStageContext, listener)
-    }
+    onLowerThirdsContent: retainedChannel<LowerThirdsContent>(
+      ipcRenderer,
+      CHANNELS.output.eventLowerThirdsContent
+    ),
+    onStageContext: retainedChannel<StageContext>(ipcRenderer, CHANNELS.output.eventStageContext)
   }
 }
 
