@@ -7,7 +7,8 @@ import {
   pickHero,
   setlistsUsingSong,
   songDeleteConfirmText,
-  splitByDate
+  splitByDate,
+  suggestCloneDefaults
 } from './setlist-helpers'
 
 function setlist(id: string, date: string): Setlist {
@@ -37,6 +38,37 @@ describe('pickHero', () => {
     const old = setlist('old', '2026-10-01')
     const recent = setlist('recent', '2026-11-15')
     expect(pickHero([old, recent])?.id).toBe('recent')
+  })
+})
+
+describe('suggestCloneDefaults', () => {
+  const clonedDate = (source: string, today: string): string =>
+    suggestCloneDefaults(setlist('s', source), today).date
+
+  it('picks the coming Sunday when cloning a past service', () => {
+    expect(clonedDate('2026-11-01', '2026-11-04')).toBe('2026-11-08')
+  })
+
+  it('picks today when cloning last week on a Sunday morning', () => {
+    expect(clonedDate('2026-11-01', '2026-11-08')).toBe('2026-11-08')
+  })
+
+  it('picks next Sunday when cloning the service dated today', () => {
+    expect(clonedDate('2026-11-08', '2026-11-08')).toBe('2026-11-15')
+  })
+
+  it('picks the Sunday after a service planned weeks ahead', () => {
+    expect(clonedDate('2026-11-29', '2026-11-04')).toBe('2026-12-06')
+  })
+
+  it('picks the Sunday right after a future midweek service', () => {
+    expect(clonedDate('2026-12-30', '2026-12-28')).toBe('2027-01-03')
+  })
+
+  it('keeps the name unchanged', () => {
+    expect(suggestCloneDefaults(setlist('Sunday Worship', '2026-11-01'), '2026-11-04').name).toBe(
+      'Sunday Worship'
+    )
   })
 })
 

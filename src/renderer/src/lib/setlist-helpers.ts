@@ -12,7 +12,11 @@ import type { Setlist, SetlistItem } from '@shared/types'
 
 /** Today's local date as ISO YYYY-MM-DD. Not UTC — Sunday is local. */
 export function todayISO(): string {
-  const d = new Date()
+  return toISO(new Date())
+}
+
+/** A Date's local calendar day as ISO YYYY-MM-DD. */
+function toISO(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
@@ -53,52 +57,29 @@ export function isToday(setlist: Setlist): boolean {
   return setlist.date === todayISO()
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TODO (learning mode — user contribution)
-// ─────────────────────────────────────────────────────────────────────────────
-//
-// When Ate Rose clicks "Clone Last Sunday" on an existing setlist, we need
-// to pre-fill two fields for the new setlist: `name` and `date`. The form
-// still lets her edit them, but a good default saves a step.
-//
-// This is a domain call — you know how PH churches name services. Consider:
-//
-//   - DATE: probably nextSundayISO(). But what if source.date is IN THE
-//     FUTURE (e.g. she's pre-building 3 weeks in advance)? Maybe next
-//     Sunday AFTER source.date, not after today.
-//
-//   - NAME: three plausible options —
-//       (a) Just reuse source.name verbatim ("Sunday Worship")
-//       (b) Append "(copy)" — safe but ugly
-//       (c) Try to bump a date in the name: "March 8 Service" → "March 15 Service"
-//           This is clever but fragile — what if the name is "Easter Sunday"?
-//           Option (c) should probably only fire when source.name contains
-//           the source.date somewhere, otherwise fall back to (a).
-//
-//   - Bonus: if the name ends with a number like "Week 3", should we bump it
-//     to "Week 4"? Probably overkill for v1.0, but decide deliberately.
-//
-// Implement suggestCloneDefaults below. Keep it under ~15 lines. When done,
-// remove this comment block and the stub throw.
-//
-// Tests? Write a couple of inline runtime assertions at the bottom of this
-// file if you feel like it, or add a proper vitest file later.
-// ─────────────────────────────────────────────────────────────────────────────
-
 export interface CloneDefaults {
   name: string
   date: string
 }
 
-export function suggestCloneDefaults(source: Setlist): CloneDefaults {
-  // Stub — replace with your implementation.
-  void source
-  // Temporary safe fallback so the app doesn't crash if someone clicks clone
-  // before this is implemented. The real version should be smarter.
-  return {
-    name: source.name,
-    date: nextSundayISO()
-  }
+/** The day after `iso`, as ISO YYYY-MM-DD. */
+function dayAfter(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return toISO(new Date(y, m - 1, d + 1))
+}
+
+/**
+ * Name and date for a cloned setlist: the coming Sunday, but always later
+ * than the source. Cloning today's service on a Sunday means next week,
+ * and cloning a service planned weeks ahead means the Sunday after it.
+ * The name is kept as is, since it can be edited in the new setlist.
+ */
+export function suggestCloneDefaults(
+  source: Setlist,
+  today: string = todayISO()
+): CloneDefaults {
+  const anchor = source.date >= today ? dayAfter(source.date) : today
+  return { name: source.name, date: nextSundayISO(anchor) }
 }
 
 /**
