@@ -25,7 +25,7 @@ import type {
   VideoControl
 } from '@shared/ipc-contract'
 import type { Theme, ThemeOverride } from '@shared/types'
-import { SlideRenderer } from '../components/SlideRenderer'
+import { SafeSlideRenderer } from '../components/SafeSlideRenderer'
 import { useThemeStore } from '../stores/useThemeStore'
 import { mergeThemeOverride } from '../lib/themeOverride'
 import { loadPptxDeck } from '../lib/pptxLoader'
@@ -127,7 +127,7 @@ export function OutputView(): JSX.Element {
 
   return (
     <div className="h-screen w-screen">
-      <SlideRenderer
+      <SafeSlideRenderer
         payload={slide}
         mode={mode}
         theme={effectiveTheme}

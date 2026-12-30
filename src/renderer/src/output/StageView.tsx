@@ -30,7 +30,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { OutputMode, StageContext } from '@shared/ipc-contract'
 import type { Theme, ThemeOverride } from '@shared/types'
-import { SlideRenderer } from '../components/SlideRenderer'
+import { SafeSlideRenderer } from '../components/SafeSlideRenderer'
 import { useThemeStore } from '../stores/useThemeStore'
 import { mergeThemeOverride } from '../lib/themeOverride'
 import { loadPptxDeck } from '../lib/pptxLoader'
@@ -144,7 +144,7 @@ export function StageView(): JSX.Element {
             Live
           </div>
           <div className="min-h-0 flex-1 overflow-hidden rounded-md border border-white/10 bg-black">
-            <SlideRenderer
+            <SafeSlideRenderer
               payload={context.currentSlide}
               mode={mode}
               theme={effectiveTheme}
@@ -160,7 +160,7 @@ export function StageView(): JSX.Element {
           </div>
           <div className="min-h-0 flex-1 overflow-hidden rounded-md border border-white/10 bg-black">
             {context.nextSlide ? (
-              <SlideRenderer
+              <SafeSlideRenderer
                 payload={context.nextSlide}
                 mode="live"
                 theme={effectiveTheme}

@@ -26,6 +26,7 @@ import {
   registerDisplayChangeHandlers,
   resolveProjectorDisplay
 } from './projectorWindows'
+import { recoverFromProcessCrash } from './crashRecovery'
 import { initAutoUpdater } from './updater'
 import { runAutoBackupOnLaunch } from './storage/autoBackup'
 import { fromMediaUrl } from '@shared/mediaUrl'
@@ -137,11 +138,17 @@ function createWindows(): void {
     }
   })
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    operatorWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    operatorWindow.loadFile(join(__dirname, '../renderer/index.html'))
+  const loadHome = (): void => {
+    if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+      void operatorWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    } else {
+      void operatorWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    }
   }
+  loadHome()
+  // Home, not reload(): reloading on /service/:id would start that service
+  // again from its first slide, live on the projector.
+  recoverFromProcessCrash(operatorWindow, 'operator', loadHome)
 
   operatorWindow.on('ready-to-show', () => {
     operatorWindow.show()
@@ -317,7 +324,9 @@ function createOutputWindow(displayId?: number | null): BrowserWindow {
           .then((s) => s.outputDisplayId)
           .catch(() => null)
 
-  outputWindow.on('ready-to-show', () => {
+  // once: this fires again after a reload, which would move the window back
+  // to its startup display if the operator had since moved it.
+  outputWindow.once('ready-to-show', () => {
     void savedDisplayId.then((id) => {
       if (outputWindow.isDestroyed()) return
       // Borderless windowed approach: moving is a straight setBounds
@@ -337,6 +346,7 @@ function createOutputWindow(displayId?: number | null): BrowserWindow {
   // recreated) window up on the current slide.
   setOutputWindow(outputWindow)
   attachOutputReplay(outputWindow)
+  recoverFromProcessCrash(outputWindow, 'output', () => outputWindow.webContents.reload())
   return outputWindow
 }
 

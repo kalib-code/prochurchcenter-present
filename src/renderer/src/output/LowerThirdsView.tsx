@@ -24,6 +24,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { LowerThirdsContent } from '@shared/ipc-contract'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 
 const DEFAULT_CHROMA = '#00FF00'
 type Alignment = 'left' | 'center' | 'right'
@@ -35,7 +36,7 @@ const DEFAULT_ALIGN: Alignment = 'left'
  * we can't use react-router's useSearchParams here because the
  * params live inside the hash, not in the URL's search string.
  */
-function readUrlParams(): { chroma: string; align: Alignment } {
+export function readUrlParams(): { chroma: string; align: Alignment } {
   const hash = window.location.hash
   const queryStart = hash.indexOf('?')
   if (queryStart === -1) return { chroma: DEFAULT_CHROMA, align: DEFAULT_ALIGN }
@@ -102,9 +103,12 @@ export function LowerThirdsView(): JSX.Element {
       className={`flex h-screen w-screen items-center overflow-hidden px-12 ${justifyClass}`}
       style={{ background: chroma }}
     >
-      {content.visible && content.title && (
-        <LowerThirdsGraphic content={content} textAlign={textAlign} />
-      )}
+      {/* On a crash show nothing: the bare chroma strip keys out in OBS. */}
+      <ErrorBoundary area="lower-thirds graphic" resetKeys={[content]} fallback={() => null}>
+        {content.visible && content.title && (
+          <LowerThirdsGraphic content={content} textAlign={textAlign} />
+        )}
+      </ErrorBoundary>
     </div>
   )
 }

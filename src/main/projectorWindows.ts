@@ -18,6 +18,7 @@
 import { BrowserWindow, screen, type Display } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
+import { recoverFromProcessCrash } from './crashRecovery'
 import {
   setStageMonitorWindow,
   setLowerThirdsWindow,
@@ -108,7 +109,9 @@ export function createStageMonitorWindow(displayId: number | null): void {
     win.loadFile(join(__dirname, '../renderer/index.html'), { hash: 'stage' })
   }
 
-  win.on('ready-to-show', () => {
+  // once: this fires again after a reload, which would move the window back
+  // to its startup display if the operator had since moved it.
+  win.once('ready-to-show', () => {
     win.setBounds(target.workArea)
     win.show()
     // Open devtools in dev so we can debug stage rendering.
@@ -122,6 +125,7 @@ export function createStageMonitorWindow(displayId: number | null): void {
   attachProjectorReplay(win)
   // Plus the rich stage context (current + next, notes, progress).
   attachStageReplay(win)
+  recoverFromProcessCrash(win, 'stage monitor', () => win.webContents.reload())
   setStageMonitorWindow(win)
 }
 
@@ -219,7 +223,9 @@ export function createLowerThirdsWindow(
     })
   }
 
-  win.on('ready-to-show', () => {
+  // once: this fires again after a reload, which would move the window back
+  // to its startup display if the operator had since moved it.
+  win.once('ready-to-show', () => {
     // Re-set the strip bounds explicitly. macOS sometimes ignores
     // the constructor x/y/width/height when the window is created
     // off-screen; setting again after show is reliable.
@@ -235,6 +241,7 @@ export function createLowerThirdsWindow(
   // been closed and re-opened comes up displaying whatever the
   // operator had set, not blank.
   attachLowerThirdsReplay(win)
+  recoverFromProcessCrash(win, 'lower thirds', () => win.webContents.reload())
   setLowerThirdsWindow(win)
 }
 
