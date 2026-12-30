@@ -15,20 +15,8 @@ import { useLibraryStore } from './stores/useLibraryStore'
 import { AppShell } from './components/AppShell'
 import { useRemoteControl } from './hooks/useRemoteControl'
 import { useMidiInput } from './hooks/useMidiInput'
-
-/**
- * Determine which renderer "kind" this window is by inspecting the
- * URL hash. Each on-demand projector window has its own dedicated
- * route so the renderer code paths stay separate and we don't ship
- * the operator UI bundle into every projector window.
- */
-function windowKind(): 'operator' | 'output' | 'stage' | 'lowerthirds' {
-  const hash = window.location.hash
-  if (hash.includes('lowerthirds')) return 'lowerthirds'
-  if (hash.includes('stage')) return 'stage'
-  if (hash.includes('output')) return 'output'
-  return 'operator'
-}
+import { ServiceErrorBoundary } from './components/service/ServiceErrorBoundary'
+import { windowKind } from './lib/windowKind'
 
 function App(): JSX.Element {
   const kind = windowKind()
@@ -74,7 +62,14 @@ function App(): JSX.Element {
         {kind === 'operator' && (
           <>
             {/* Service Mode is full-screen: no sidebar while presenting. */}
-            <Route path="/service/:setlistId" element={<ServiceMode />} />
+            <Route
+              path="/service/:setlistId"
+              element={
+                <ServiceErrorBoundary>
+                  <ServiceMode />
+                </ServiceErrorBoundary>
+              }
+            />
             <Route element={<AppShell />}>
               <Route path="/" element={<Home />} />
               <Route path="/library" element={<SongLibrary />} />

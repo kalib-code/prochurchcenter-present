@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { cn } from '../lib/utils'
 import { nextSundayISO, todayISO } from '../lib/setlist-helpers'
+import { PageErrorBoundary } from './PageErrorBoundary'
 import { useSetlistStore } from '../stores/useSetlistStore'
 import { CalendarIcon, HomeIcon, MusicIcon, PlusIcon, SearchIcon, SettingsIcon } from './icons'
 import { CommandPalette, PALETTE_SHORTCUT } from './CommandPalette'
@@ -157,7 +158,9 @@ export function AppShell(): JSX.Element {
       </aside>
 
       <main className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/60 bg-panel">
-        <Outlet />
+        <PageErrorBoundary>
+          <Outlet />
+        </PageErrorBoundary>
       </main>
 
       <CommandPalette
